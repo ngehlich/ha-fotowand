@@ -89,14 +89,19 @@ function matches(ph, f) {
   if (f.year && (ph.date || "").slice(0, 4) !== f.year) return false;
   return true;
 }
-function filterOptions(data) {
+function filterOptions(data, f) {
+  // Jede Auswahlliste zeigt nur Werte, die zu den anderen gewählten Filtern passen.
+  f = f || {};
   const used = new Set(), countries = new Set(), years = new Set();
   data.hexes.forEach(c => {
     const ph = photoOf(data, c); if (!ph) return;
-    (ph.persons || []).forEach(p => used.add(p));
-    if (ph.country) countries.add(ph.country);
-    if (ph.date) years.add(ph.date.slice(0, 4));
+    if (matches(ph, { ...f, person: "" }) !== false) (ph.persons || []).forEach(p => used.add(p));
+    if (ph.country && matches(ph, { ...f, country: "" }) !== false) countries.add(ph.country);
+    if (ph.date && matches(ph, { ...f, year: "" }) !== false) years.add(ph.date.slice(0, 4));
   });
+  if (f.person) used.add(f.person);
+  if (f.country) countries.add(f.country);
+  if (f.year) years.add(f.year);
   return {
     persons: data.persons.filter(p => used.has(p.id)),
     countries: [...countries].sort((a, b) => a.localeCompare(b, "de")),
@@ -179,8 +184,8 @@ function renderWall(data, opts) {
 }
 
 function renderFilters(data, f, onChange) {
-  const o = filterOptions(data);
-  const sel = (key, label, items) => el("select", { "aria-label": label, onchange: e => { const nf = { person: "", country: "", year: "" }; nf[key] = e.target.value; onChange(nf); } }, [
+  const o = filterOptions(data, f);
+  const sel = (key, label, items) => el("select", { "aria-label": label, onchange: e => { const nf = { person: "", country: "", year: "", ...f }; nf[key] = e.target.value; onChange(nf); } }, [
     el("option", { value: "" }, [label]),
     ...items.map(([v, t]) => el("option", { value: v, selected: f[key] === v }, [t])),
   ]);
@@ -409,6 +414,7 @@ class FotowandRueckblickCard extends HTMLElement {
     const root = this.shadowRoot;
     root.textContent = "";
     root.appendChild(el("style", null, [BASE_CSS + `
+      :host{height:100%}
       ha-card{position:relative;overflow:hidden;height:100%;min-height:${this._cfg.height || "220px"};cursor:pointer;background:#111}
       .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
       .shade{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:flex;flex-direction:column;gap:2px}

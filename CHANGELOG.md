@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.0
+
+- Filter lassen sich kombinieren (z. B. Land und Jahr). Jede Auswahlliste zeigt nur noch Werte, die zu den anderen gewählten Filtern passen.
+- Rückblick-Karte füllt die Höhe ihres Platzes im Raster aus.
+
 ## 1.1.0
 
 - Import auch per Skript: `fotowand/import_token` (nur Admins) liefert einen Schlüssel, mit dem `/api/fotowand/import/db` und `/api/fotowand/import/bild` drei Stunden lang ohne Login-Header angenommen werden, z. B. per `curl -F file=@bild.jpg`.
