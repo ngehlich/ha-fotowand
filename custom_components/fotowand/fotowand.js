@@ -2,7 +2,7 @@
 // (fotowand-card = ganze Wand, fotowand-rueckblick-card = „Heute vor X Jahren“).
 // Daten kommen über WebSocket (fotowand/get), Änderungen werden live gemeldet.
 
-const FW_VERSION = "1.0.0";
+const FW_VERSION = "1.1.0";
 const SQ3 = Math.sqrt(3);
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const HL = { person: "#f4b400", country: "#e53935", year: "#1e88e5" };

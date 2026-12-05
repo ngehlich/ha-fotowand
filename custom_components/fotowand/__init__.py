@@ -14,6 +14,8 @@ from __future__ import annotations
 import hmac
 import logging
 import os
+import secrets
+import time
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote
@@ -46,7 +48,7 @@ from .store import (
 
 _LOGGER = logging.getLogger(__name__)
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PANEL_URL = "fotowand"
 STATIC_URL = "/fotowand_static/fotowand.js"
 JS_FILE = Path(__file__).parent / "fotowand.js"
@@ -258,6 +260,39 @@ async def _read_form(request: web.Request) -> tuple[dict[str, str], tuple[str, b
     return fields, upload
 
 
+IMPORT_TOKENS = f"{DOMAIN}_import_tokens"
+IMPORT_TOKEN_TTL = 3 * 3600
+
+
+def _import_allowed(request: web.Request) -> bool:
+    """Import nur für angemeldete Admins oder mit einem kurzlebigen Import-Schlüssel."""
+    user = request.get("hass_user")
+    if request.get("ha_authenticated") and user is not None:
+        return bool(user.is_admin)
+    token = request.query.get("token", "")
+    tokens: dict[str, float] = request.app["hass"].data.get(IMPORT_TOKENS, {})
+    now = time.monotonic()
+    for key, until in list(tokens.items()):
+        if until < now:
+            tokens.pop(key, None)
+    return bool(token) and any(hmac.compare_digest(token, key) for key in tokens)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "fotowand/import_token"})
+@websocket_api.require_admin
+@callback
+def ws_import_token(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Schlüssel, mit dem ein Skript (z. B. curl) für 3 Stunden importieren darf."""
+    token = secrets.token_urlsafe(32)
+    hass.data.setdefault(IMPORT_TOKENS, {})[token] = time.monotonic() + IMPORT_TOKEN_TTL
+    connection.send_result(msg["id"], {
+        "token": token,
+        "valid_seconds": IMPORT_TOKEN_TTL,
+        "db_url": f"{IMPORT_DB_URL}?token={token}",
+        "image_url": f"{IMPORT_IMAGE_URL}?token={token}",
+    })
+
+
 class ImageView(HomeAssistantView):
     """Liefert Vorschauen (tile, full).
 
@@ -341,14 +376,14 @@ class ImportDbView(HomeAssistantView):
 
     url = IMPORT_DB_URL
     name = "fotowand:import_db"
-    requires_auth = True
+    requires_auth = False
 
     async def post(self, request: web.Request) -> web.Response:
         hass = request.app["hass"]
         store = _get(hass)
         if store is None:
             return _json({"error": "Fotowand ist nicht eingerichtet"}, 503)
-        if not request["hass_user"].is_admin:
+        if not _import_allowed(request):
             return _json({"error": "Nur für Administratoren"}, 403)
         fields, upload = await _read_form(request)
         if upload is None:
@@ -387,13 +422,15 @@ class ImportImageView(HomeAssistantView):
 
     url = IMPORT_IMAGE_URL
     name = "fotowand:import_bild"
-    requires_auth = True
+    requires_auth = False
 
     async def post(self, request: web.Request) -> web.Response:
         hass = request.app["hass"]
         store = _get(hass)
         if store is None:
             return _json({"error": "Fotowand ist nicht eingerichtet"}, 503)
+        if not _import_allowed(request):
+            return _json({"error": "Nur für Administratoren"}, 403)
         _, upload = await _read_form(request)
         if upload is None:
             return _json({"error": "Keine Datei"}, 400)
@@ -438,7 +475,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass.http.register_view(view)
         for cmd in (
             ws_get, ws_hex_add, ws_hex_remove, ws_photo_remove, ws_photo_save,
-            ws_person_save, ws_person_delete, ws_subscribe,
+            ws_person_save, ws_person_delete, ws_subscribe, ws_import_token,
         ):
             websocket_api.async_register_command(hass, cmd)
         # Karten für Dashboards ohne manuelle Ressource bereitstellen.
