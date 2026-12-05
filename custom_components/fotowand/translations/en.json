@@ -1,0 +1,14 @@
+{
+  "title": "Photo wall",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Photo wall",
+        "description": "Digital hexagon photo wall in Home Assistant. Adds a sidebar panel and the dashboard cards."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  }
+}
