@@ -1,0 +1,14 @@
+{
+  "title": "Fotowand",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Fotowand",
+        "description": "Digitale Fotowand (Waben-Kollage) in Home Assistant. Danach erscheint „Fotowand“ in der Seitenleiste, und die Karten „Fotowand“ und „Fotowand Rückblick“ stehen im Dashboard bereit."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Fotowand ist bereits eingerichtet."
+    }
+  }
+}
