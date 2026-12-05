@@ -225,3 +225,20 @@ async def test_subscribe(hass: HomeAssistant, setup, hass_ws_client) -> None:
     await ws.send_json({"id": 2, "type": "fotowand/hex_add", "q": 0, "r": 1})
     msgs = [await ws.receive_json(), await ws.receive_json()]
     assert any(m.get("type") == "event" and m["id"] == 1 for m in msgs)
+
+
+async def test_import_token(hass: HomeAssistant, setup, hass_ws_client, hass_client_no_auth, tmp_path: Path) -> None:
+    db = tmp_path / "kollage.db"
+    make_db(db)
+    anon = await hass_client_no_auth()
+    resp = await _post(anon, "/api/fotowand/import/db", {}, ("kollage.db", db.read_bytes()))
+    assert resp.status == 403
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "fotowand/import_token"})
+    res = (await ws.receive_json())["result"]
+    resp = await _post(anon, res["db_url"], {}, ("kollage.db", db.read_bytes()))
+    assert resp.status == 200, await resp.text()
+    resp = await _post(anon, res["image_url"], {}, ("Urlaub 1.JPG", jpeg()))
+    assert (await resp.json())["matched"] == 1
+    resp = await _post(anon, "/api/fotowand/import/bild?token=falsch", {}, ("Urlaub 1.JPG", jpeg()))
+    assert resp.status == 403
