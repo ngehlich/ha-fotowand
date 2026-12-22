@@ -48,7 +48,7 @@ from .store import (
 
 _LOGGER = logging.getLogger(__name__)
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 PANEL_URL = "fotowand"
 STATIC_URL = "/fotowand_static/fotowand.js"
 JS_FILE = Path(__file__).parent / "fotowand.js"

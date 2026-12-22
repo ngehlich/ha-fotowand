@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.1
+
+- Eigenes Icon: Home Assistant zeigt es unter „Geräte & Dienste“ und im Marketplace statt des Platzhalters (ab Home Assistant 2026.3)
+
 ## 1.2.0
 
 - Filter lassen sich kombinieren (z. B. Land und Jahr). Jede Auswahlliste zeigt nur noch Werte, die zu den anderen gewählten Filtern passen.
